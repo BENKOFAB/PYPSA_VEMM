@@ -66,24 +66,31 @@ Typische Fehlerfälle:
 - Keine passenden Profile gefunden → Statusmeldung
 
 Aufruf:
-    # Alle Jahre (2016-2060), beide Model-Verzeichnisse (MODEL bekommt alle Zeilen, MODEL_test bekommt jede 169. Zeile)
+    # Alle Jahre (2016-2060), nur MODEL
     python code/DQ_to_csvforyear_profiles.py
-    
-    # Nur 2040, MODEL_test bekommt jede 169. Zeile
+
+    # Nur 2040, nur MODEL
     python code/DQ_to_csvforyear_profiles.py --years 2040-2040
-    
-    # Nur MODEL (keine Filterung, step wird ignoriert)
-    python code/DQ_to_csvforyear_profiles.py --model-dirs MODEL
-    
-    # Nur jede 500. Zeile für MODEL_test
-    python code/DQ_to_csvforyear_profiles.py --step 500
-    
+
     # Nur MODEL_test mit jede 169. Zeile
     python code/DQ_to_csvforyear_profiles.py --model-dirs MODEL_test
+
+    # Beide Zielordner explizit
+    python code/DQ_to_csvforyear_profiles.py --model-dirs MODEL MODEL_test
+
+    # Nur jede 500. Zeile für MODEL_test   (step funktioniert nur bei model_test!)
+    python code/DQ_to_csvforyear_profiles.py --model-dirs MODEL_test --step 500
+
+    # Nur 2040, nur MODEL_test
+    python code/DQ_to_csvforyear_profiles.py --years 2040-2040 --model-dirs MODEL_test
+
+       # Nur fuel_price-Profile, nur MODEL
+    python code/DQ_to_csvforyear_profiles.py --only fuel_price
+
 """
 
+print("Starte DQ_to_csvforyear_profiles.py ...")
 # %%
-
 from pathlib import Path
 import pandas as pd
 import re
@@ -91,7 +98,7 @@ import logging
 import argparse
 from itertools import product
 
-
+print("Starte DQ_to_csvforyear_profiles.py ...")
 # %%
 
 
@@ -240,8 +247,9 @@ def parse_cli_args(interactive_mode=False, interactive_argv=None):
     parser.add_argument(
         "--model-dirs",
         nargs="+",
-        default=["MODEL", "MODEL_test"],
-        help="Model-Verzeichnisse (z.B. MODEL MODEL_test). Default: MODEL MODEL_test"
+        choices=["MODEL", "MODEL_test"],
+        default=["MODEL"],
+        help="Model-Verzeichnisse (z.B. MODEL MODEL_test). Default: MODEL"
     )
     parser.add_argument(
         "--step",
@@ -484,6 +492,8 @@ def harmonize_model_test_profile_lengths(base_dir, years):
 # %%
 
 def main():
+    print("Starte DQ_to_csvforyear_profiles.py ...")
+
     # Argumente parsen (interactive_mode=True für Notebook/Debug)
     args = parse_cli_args(interactive_mode=False)
 
@@ -519,9 +529,21 @@ def main():
     else:
         logging.info(f"{len(profilname_files)} Profilname-Dateien gefunden")
 
+    total_tasks = len(args.model_dirs) * len(years) * len(profilname_files)
+    logging.info(
+        f"Starte Verarbeitung: {total_tasks} Kombinationen nach "
+        f"{', '.join(str(base_dir / 'NEU' / model_dir_name) for model_dir_name in args.model_dirs)}"
+    )
+
     # Verarbeite alle Kombinationen aus Model-Verzeichnis, Jahr und Profilname-Datei
-    for model_dir_name, year, profilname_file in product(args.model_dirs, years, profilname_files):
+    for index, (model_dir_name, year, profilname_file) in enumerate(
+        product(args.model_dirs, years, profilname_files),
+        start=1,
+    ):
         model_dir = base_dir / "NEU" / model_dir_name
+        logging.info(
+            f"Fortschritt {index}/{total_tasks}: {model_dir_name} | Jahr {year} | {profilname_file.name}"
+        )
         process_year_for_profilname_file(
             year,
             profilname_file,

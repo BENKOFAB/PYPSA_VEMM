@@ -44,13 +44,19 @@ Typische Fehlerfälle:
 
 Aufruf:
     python code/DQ_to_csvforyear.py
+    -> schreibt nach NEU/MODEL
+
+    python code/DQ_to_csvforyear.py MODEL_test
+    -> schreibt nach NEU/MODEL_test (mit TEST_COUNTRIES-Filter)
+
 Optional:
+    MODEL MODEL_test       # beide Zielordner explizit angeben
     --source <Dateiname>   # nur eine bestimmte Datei verarbeiten
     --base-dir <Pfad>      # alternatives Projektverzeichnis
 """
 
 
-
+print("Starte DQ_to_csvforyear.py ...")
 from __future__ import annotations
 
 import argparse
@@ -69,6 +75,13 @@ def parse_args() -> argparse.Namespace:
         description=(
             "Split a wide input CSV into yearly CSV files under NEU/MODEL/<year>/input."
         )
+    )
+    parser.add_argument(
+        "model_dirs",
+        nargs="*",
+        choices=("MODEL", "MODEL_test"),
+        default=["MODEL"],
+        help="Target directories to write (default: MODEL)",
     )
     parser.add_argument(
         "--source",
@@ -141,7 +154,11 @@ def write_year_file(rows: list[dict[str, str]], source_name: str, target_dir: Pa
     return target_file
 
 
-def export_source_file(source_file: Path, base_dir: Path) -> list[Path]:
+def export_source_file(
+    source_file: Path,
+    base_dir: Path,
+    model_dirs: list[str],
+) -> dict[str, list[Path]]:
     with source_file.open("r", encoding="utf-8-sig", newline="") as infile:
         reader = csv.DictReader(infile)
 
@@ -171,20 +188,30 @@ def export_source_file(source_file: Path, base_dir: Path) -> list[Path]:
             cleaned_row = {k: v for k, v in row.items() if k in valid_fieldnames}
             rows.append(cleaned_row)
 
-    written_files: list[Path] = []
-    written_files_test: list[Path] = []
+    written_files: dict[str, list[Path]] = {model_dir: [] for model_dir in model_dirs}
     for year in year_columns:
-        # Normale Ausgabe
-        target_dir = base_dir / "NEU" / "MODEL" / year / "input"
-        written_files.append(write_year_file(rows, source_file.name, target_dir, year))
-        # Test-Subset-Ausgabe
-        target_dir_test = base_dir / "NEU" / "MODEL_test" / year / "input"
-        written_files_test.append(write_year_file(rows, source_file.name, target_dir_test, year, filter_countries=TEST_COUNTRIES))
+        if "MODEL" in model_dirs:
+            target_dir = base_dir / "NEU" / "MODEL" / year / "input"
+            written_files["MODEL"].append(
+                write_year_file(rows, source_file.name, target_dir, year)
+            )
+        if "MODEL_test" in model_dirs:
+            target_dir_test = base_dir / "NEU" / "MODEL_test" / year / "input"
+            written_files["MODEL_test"].append(
+                write_year_file(
+                    rows,
+                    source_file.name,
+                    target_dir_test,
+                    year,
+                    filter_countries=TEST_COUNTRIES,
+                )
+            )
 
-    return written_files + written_files_test
+    return written_files
 
 
 def main() -> None:
+
     args = parse_args()
     base_dir = args.base_dir.resolve()
     source_dir = base_dir / "NEU" / "input_dataformodell"
@@ -193,13 +220,32 @@ def main() -> None:
         raise FileNotFoundError(f"Keine passenden CSV-Dateien gefunden in: {source_dir}")
 
     total_written = 0
+    total_written_by_target = {model_dir: 0 for model_dir in args.model_dirs}
     for source_file in source_files:
-        written_files = export_source_file(source_file, base_dir)
-        total_written += len(written_files)
-        print(f"{source_file.name}: {len(written_files)} Dateien geschrieben.")
+        written_files_by_target = export_source_file(source_file, base_dir, args.model_dirs)
+        file_total = sum(len(paths) for paths in written_files_by_target.values())
+        total_written += file_total
+        destination_parts = []
+        for model_dir_name in args.model_dirs:
+            written_count = len(written_files_by_target[model_dir_name])
+            total_written_by_target[model_dir_name] += written_count
+            destination_parts.append(
+                f"{written_count} nach {base_dir / 'NEU' / model_dir_name}"
+            )
+        print(
+            f"{source_file.name}: {file_total} Dateien geschrieben "
+            f"({', '.join(destination_parts)})."
+        )
 
     print(f"Export abgeschlossen: {len(source_files)} Quelldateien verarbeitet.")
-    print(f"Insgesamt geschrieben: {total_written} Dateien.")
+    total_destination_parts = [
+        f"{total_written_by_target[model_dir_name]} nach {base_dir / 'NEU' / model_dir_name}"
+        for model_dir_name in args.model_dirs
+    ]
+    print(
+        f"Insgesamt geschrieben: {total_written} Dateien "
+        f"({', '.join(total_destination_parts)})."
+    )
     print(f"Quelle: {source_dir}")
 
 
