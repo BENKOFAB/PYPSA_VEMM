@@ -89,9 +89,16 @@ Aufruf:
 
 """
 
+# %%
+
 print("Starte DQ_to_csvforyear_profiles.py ...")
 # %%
+
+
+
 from pathlib import Path
+# %%
+
 import pandas as pd
 import re
 import logging

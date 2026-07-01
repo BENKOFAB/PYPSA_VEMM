@@ -1,0 +1,20 @@
+from pathlib import Path
+import os
+
+print(os.getcwd())
+print(Path.cwd())
+
+
+#sollte  %cd D:\VEMM\Fabian\model_datakatalog_test
+
+# which venv !
+
+from pathlib import Path
+Path("NEU").resolve()
+
+#am server pointe auf die venv im folder D:\VEMM\Fabian\model_datakatalog_test\venv
+#von  lokal pointe auf die venv in  c:\Users\BenkoFab\pypsa_sneakpreview\.venv\Scripts\python.exe
+
+import sys
+print(sys.executable)
+

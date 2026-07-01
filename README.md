@@ -48,9 +48,7 @@ schreibt nach NEU/MODEL_test
 
 ## 3. Pypsa code ... 
 
-
-
-
+# vor testing use 2040 as test year - die anderen noch nicht befüllt
 
 # Build and Test
 TODO: Describe and show how to build your code and run the tests. 
