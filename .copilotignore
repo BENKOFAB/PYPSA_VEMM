@@ -1,0 +1,41 @@
+# Large input data directory
+NEU/input_dataformodell/
+
+# ignore modelfolder 
+NEU/MODEL/
+
+# Keep only 2040 data, ignore other years
+NEU/MODEL_test/2012/
+NEU/MODEL_test/2013/
+NEU/MODEL_test/2014/
+NEU/MODEL_test/2015/
+NEU/MODEL_test/2016/
+NEU/MODEL_test/2017/
+NEU/MODEL_test/2018/
+NEU/MODEL_test/2019/
+NEU/MODEL_test/2020/
+NEU/MODEL_test/2021/
+NEU/MODEL_test/2022/
+NEU/MODEL_test/2023/
+NEU/MODEL_test/2024/
+NEU/MODEL_test/2025/
+NEU/MODEL_test/2030/
+NEU/MODEL_test/2035/
+NEU/MODEL_test/2050/
+
+# ignore oldrfiles 
+old_rfiles/
+
+# Generated outputs
+*.png
+*.html
+*.pdf
+# Backups & logs
+*.bak
+*.log
+*.parquet
+
+
+# IDE
+.vscode/
+.github/

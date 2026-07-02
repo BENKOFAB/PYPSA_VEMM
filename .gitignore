@@ -31,5 +31,13 @@ NEU/MODEL_test/**
 *.log
 *.Rhistory
 *.vsix
+*.lp 
+*.js
+*.pyc
 
 
+# Force include 2040 folder with everything inside
+!NEU/MODEL_test/2040/
+!NEU/MODEL_test/2040/**
+
+!requirements.txt
